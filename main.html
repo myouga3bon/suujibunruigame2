@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学習空間 中学１年　数字分類マスターゲーム</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #fff0f5; /* 極薄いピンク */
+            color: #4a373a;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .game-container {
+            background-color: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(255, 182, 193, 0.4);
+            width: 100%;
+            max-width: 500px; /* スリムサイズ */
+            text-align: center;
+            border: 2px solid #ffdae0;
+            position: relative;
+            z-index: 10;
+        }
+        h1 {
+            color: #d1527a; /* チェリーピンク */
+            font-size: 24px;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+        /* タイトル画面専用のスタイル指定 */
+        h1.main-title {
+            font-size: 18px; /* サブタイトル部分のサイズ */
+            line-height: 1.4;
+        }
+        .brand-logo {
+            font-size: 38px; /* 2まわり大きく */
+            font-weight: 900;
+            display: inline-block;
+            margin-bottom: 6px;
+            letter-spacing: 2px;
+        }
+        .color-blue { color: #2196f3; }
+        .color-red { color: #ff4757; }
+        .color-green { color: #4caf50; }
+        .color-orange { color: #ff9800; }
+
+        .screen {
+            display: none;
+        }
+        .active {
+            display: block;
+        }
+        .btn {
+            background-color: #ff8ca3; /* パステルピンク */
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s, opacity 0.2s;
+            margin-top: 15px;
+            box-shadow: 0 4px 6px rgba(255, 140, 163, 0.3);
+        }
+        .btn:hover:not(:disabled) {
+            background-color: #e06d85;
+            transform: translateY(-2px);
+        }
+        .btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .btn:disabled {
+            background-color: #cca4ac;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        /* お題の表示エリア */
+        .mission-box {
+            background-color: #ffe4e1; /* ミスティローズ */
+            border: 3px solid #ffb6c1; /* ライトピンク */
+            border-radius: 10px;
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 20px;
+            font-weight: bold;
+            color: #b03060;
+        }
+        .retry-badge {
+            background-color: #ff4757;
+            color: white;
+            font-size: 13px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 3px;
+            animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        /* 数字のグリッド（タイル小サイズ） */
+        .numbers-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        /* 選択肢（数字タイル） */
+        .num-btn {
+            background-color: #fffafb;
+            border: 2px solid #f5d6da;
+            border-radius: 12px;
+            padding: 12px 5px; 
+            font-size: 20px;    
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 60px;   
+            color: #5c4649;
+        }
+        .num-btn:hover {
+            background-color: #ffeef1;
+        }
+        .num-btn.selected {
+            background-color: #ffe4e6;
+            border-color: #ff6584;
+            color: #c1274d;
+            box-shadow: inset 0 0 0 2px #ff6584;
+        }
+        .num-btn.selected::after {
+            content: '✔';
+            position: absolute;
+            top: 3px;
+            right: 5px;
+            color: #ff6584;
+            font-size: 14px;
+        }
+
+        /* 分数の表示スタイル */
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            font-size: 15px;
+        }
+        .fraction-sign {
+            display: inline-block;
+            margin-right: 1px;
+            font-size: 16px;
+        }
+        .fraction-top {
+            border-bottom: 2px solid #5c4649;
+            padding: 0 4px;
+        }
+        .fraction-bottom {
+            padding: 0 4px;
+        }
+
+        /* 結果表示エリア */
+        .result-message {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .correct-bg { background-color: #fff0f5; color: #e91e63; border: 1px solid #ffccd5; } 
+        .wrong-bg { background-color: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+        
+        .explanation {
+            background-color: #fff9fa;
+            border: 2px solid #ffccd5;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: left;
+            margin-top: 15px;
+            font-size: 15px;
+            line-height: 1.6;
+            display: none;
+        }
+
+        /* 不正解用のチェックボックスエリア */
+        .check-container {
+            margin-top: 15px;
+            background-color: #fff5f6;
+            border: 1px dashed #ff8ca3;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+        .check-label {
+            font-size: 15px;
+            font-weight: bold;
+            color: #d1527a;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .check-label input {
+            transform: scale(1.3);
+            cursor: pointer;
+        }
+
+        .progress {
+            font-size: 15px;
+            color: #8c6e73;
+            font-weight: bold;
+        }
+        .score-display {
+            font-size: 50px;
+            font-weight: bold;
+            color: #d1527a;
+            margin: 15px 0;
+        }
+
+        /* 大きな花（パーフェクトクリア時のみ作動） */
+        .big-flower-box {
+            font-size: 100px;
+            margin: 10px 0;
+            display: none;
+            animation: popBigFlower 1.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popBigFlower {
+            0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* 花吹雪のスタイル */
+        .petal {
+            position: fixed;
+            top: -20px;
+            z-index: 999;
+            pointer-events: none;
+            border-radius: 15px 0px; 
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) translateX(100px) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="main-container">
+    <!-- スタート画面 -->
+    <div id="start-screen" class="screen active">
+        <h1 class="main-title">
+            <span class="brand-logo">
+                <span class="color-blue">学</span><span class="color-red">習</span><span class="color-green">空</span><span class="color-orange">間</span>
+            </span>
+            <br>
+            中学１年　数字分類マスターゲーム
+        </h1>
+        <p style="text-align: left; padding: 0 15px; line-height: 1.6; font-size: 14px;">
+            いろんな数字の中から、お題に合っているものを<strong>すべて</strong>見つけだそう！<br><br>
+            💖<strong>このゲームのルール</strong><br>
+            ・全部で<strong>7つの目標</strong>をクリアしたらゲームクリア！<br>
+            ・テストによく出る<strong>「自然数」の問題が3回</strong>登場するよ！<br>
+            ・もし間違えると、<strong>次の問題でもう一度同じお題の類題</strong>が出題されます！正解するまで次に進めません。<br>
+            ・ノーミスクリアすると、最後に大輪の花が咲くよ！🌸
+        </p>
+        <button class="btn" onclick="startGame()">ゲームスタート！</button>
+    </div>
+
+    <!-- クイズ画面 -->
+    <div id="quiz-screen" class="screen">
+        <div class="progress" id="progress-text">クリア: 0 / 7 (1回目の挑戦)</div>
+        
+        <div class="mission-box">
+            <div id="retry-indicator" class="retry-badge" style="display: none;">リベンジ！もう一回</div><br id="retry-br" style="display:none;">
+            お題：<span id="mission-text"></span><br>
+            <span style="font-size: 13px; color: #7a5f64;">をすべて選ぼう！</span>
+        </div>
+        
+        <div class="numbers-grid" id="numbers-grid">
+            <!-- 数字ボタン -->
+        </div>
+
+        <button class="btn" id="check-btn" onclick="checkAnswer()">これに決定！</button>
+        
+        <div id="feedback-area" style="display: none;">
+            <div id="result-text" class="result-message"></div>
+            <div id="explanation-text" class="explanation"></div>
+            
+            <!-- 不正解時用の解説チェックボックス -->
+            <div id="check-area" class="check-container">
+                <label class="check-label">
+                    <input type="checkbox" id="exp-read-checkbox" onchange="toggleNextButton()"> 解説をしっかり読みました！
+                </label>
+            </div>
+
+            <button class="btn" id="next-btn" onclick="nextStage()">次へ進む</button>
+        </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result-screen" class="screen">
+        <h1>ゲームクリア！🎉</h1>
+        <!-- パーフェクトの時だけ咲く大輪の花 -->
+        <div id="perfect-flower" class="big-flower-box">🌸</div>
+        
+        <p>7つの分類をマスターするまでにかかった全体の挑戦回数は...</p>
+        <div class="score-display" id="final-score">0回</div>
+        <p id="comment-text" style="font-weight: bold; font-size: 17px; line-height: 1.5;"></p>
+        <button class="btn" onclick="resetGame()">もう一度挑戦する</button>
+    </div>
+</div>
+
+<script>
+    // 数字のデータ
+    const numberPool = [
+        { display: "4", type: ["integer", "positive", "natural"] },
+        { display: "12", type: ["integer", "positive", "natural"] },
+        { display: "1", type: ["integer", "positive", "natural"] },
+        { display: "+4", type: ["integer", "positive", "natural"] },
+        { display: "+9", type: ["integer", "positive", "natural"] },
+        { display: "+15", type: ["integer", "positive", "natural"] },
+        { display: "0", type: ["integer"] },
+        { display: "-1", type: ["integer", "negative"] },
+        { display: "-8", type: ["integer", "negative"] },
+        { display: "-100", type: ["integer", "negative"] },
+        { display: "0.3", type: ["non-integer"] },
+        { display: "+1.5", type: ["non-integer"] },
+        { display: "-2.5", type: ["non-integer"] },
+        { display: '<div class="fraction"><div class="fraction-top">3</div><div class="fraction-bottom">4</div></div>', type: ["non-integer"], plain: "3/4" },
+        { display: '<span class="fraction-sign">+</span><div class="fraction"><div class="fraction-top">2</div><div class="fraction-bottom">5</div></div>', type: ["non-integer"], plain: "+2/5" },
+        { display: '<span class="fraction-sign">-</span><div class="fraction"><div class="fraction-top">1</div><div class="fraction-bottom">2</div></div>', type: ["non-integer"], plain: "-1/2" }
+    ];
+
+    // お題のマスターデータ
+    const baseMissions = [
+        { id: "natural", name: "自然数", exp: "自然数は「正の整数」のこと。「+4」のようにプラスがついているものも、「4」のように省略されているものも、どちらも自然数だよ！0やマイナス、小数、分数はダメ！" },
+        { id: "integer", name: "整数", exp: "整数は、きっちりした数のこと。プラス（+4）でも、符号なし（4）でも、マイナス（-1）でも、0でもOK！小数や分数は「整数以外」だよ。" },
+        { id: "positive", name: "正の整数", exp: "「正の整数」は「自然数」とまったく同じ意味だよ！「+」があってもなくても、0より大きい整数なら正解！0は正でも負でもないからね。" },
+        { id: "negative", name: "負の整数", exp: "負の整数は、マイナス（-）がついていて、かつ小数・分数じゃないきっちりした数のことだよ。" },
+        { id: "non-integer", name: "整数ではない数", exp: "整数じゃない数は、約分できない分数や、小数のことだよ。「+」や「-」がついていても、小数や分数ならここに入るよ！" }
+    ];
+
+    let gameMissions = [];   
+    let clearedCount = 0;   
+    let totalAttempts = 0;  
+    let currentMissionIndex = 0;
+    let currentMission = null;
+    let currentNumbers = []; 
+    let isAnswered = false;
+    let lastAnswerCorrect = false; 
+
+    function playCorrectSound() {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc1 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime); 
+        gain1.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+        osc1.connect(gain1);
+        gain1.connect(audioCtx.destination);
+        osc1.start();
+        osc1.stop(audioCtx.currentTime + 0.25);
+        
+        setTimeout(() => {
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(659.25, audioCtx.currentTime); 
+            gain2.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start();
+            osc2.stop(audioCtx.currentTime + 0.35);
+        }, 70);
+    }
+
+    function startGame() {
+        changeScreen('quiz-screen');
+        clearedCount = 0;
+        totalAttempts = 0;
+        lastAnswerCorrect = true;
+        currentMissionIndex = 0;
+
+        gameMissions = [];
+        const naturalMission = baseMissions.find(m => m.id === "natural");
+        gameMissions.push({...naturalMission}, {...naturalMission}, {...naturalMission});
+        
+        baseMissions.forEach(m => {
+            if (m.id !== "natural") {
+                gameMissions.push({...m});
+            }
+        });
+
+        gameMissions.sort(() => Math.random() - 0.5);
+        setupStage();
+    }
+
+    function changeScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function setupStage() {
+        isAnswered = false;
+        currentMission = gameMissions[currentMissionIndex];
+        
+        document.getElementById('progress-text').innerText = `クリア: ${clearedCount} / 7 (${totalAttempts + 1}回目の挑戦)`;
+        document.getElementById('mission-text').innerText = currentMission.name;
+        
+        if (!lastAnswerCorrect) {
+            document.getElementById('retry-indicator').style.display = 'inline-block';
+            document.getElementById('retry-br').style.display = 'inline-block';
+        } else {
+            document.getElementById('retry-indicator').style.display = 'none';
+            document.getElementById('retry-br').style.display = 'none';
+        }
+
+        let pool = [...numberPool].sort(() => Math.random() - 0.5);
+        currentNumbers = pool.slice(0, 9);
+        while(currentNumbers.length < 9) {
+            currentNumbers.push(numberPool[Math.floor(Math.random() * numberPool.length)]);
+        }
+        currentNumbers.sort(() => Math.random() - 0.5);
+
+        const grid = document.getElementById('numbers-grid');
+        grid.innerHTML = '';
+        currentNumbers.forEach((numObj, index) => {
+            const btn = document.createElement('div');
+            btn.className = 'num-btn';
+            btn.innerHTML = numObj.display;
+            btn.dataset.index = index;
+            btn.dataset.isCorrect = numObj.type.includes(currentMission.id) ? "true" : "false";
+            btn.onclick = () => toggleSelect(btn);
+            grid.appendChild(btn);
+        });
+
+        document.getElementById('check-btn').style.display = 'inline-block';
+        document.getElementById('feedback-area').style.display = 'none';
+        document.getElementById('explanation-text').style.display = 'none';
+        document.getElementById('check-area').style.display = 'none';
+        
+        document.getElementById('exp-read-checkbox').checked = false;
+        document.getElementById('next-btn').disabled = false;
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function toggleSelect(btn) {
+        if (isAnswered) return;
+        btn.classList.toggle('selected');
+    }
+
+    function checkAnswer() {
+        isAnswered = true;
+        totalAttempts++; 
+        const buttons = document.querySelectorAll('.num-btn');
+        let allCorrect = true;
+        let correctAnswersText = []; 
+
+        buttons.forEach(btn => {
+            const isSelected = btn.classList.contains('selected');
+            const shouldSelect = btn.dataset.isCorrect === "true";
+            
+            if (shouldSelect) {
+                const numData = currentNumbers[btn.dataset.index];
+                correctAnswersText.push(numData.plain || btn.innerText.replace('✔','').replace('(これだよ!)','').trim());
+            }
+
+            if (isSelected !== shouldSelect) {
+                allCorrect = false;
+            }
+
+            btn.style.cursor = 'default';
+            if (shouldSelect) {
+                btn.style.border = "3px solid #4CAF50"; 
+                btn.style.backgroundColor = "#e8f5e9";
+                if(!isSelected) {
+                    btn.innerHTML += '<span style="color:#2e7d32; font-size:11px; position:absolute; bottom:1px;">(これだよ!)</span>';
+                }
+            } else if (isSelected && !shouldSelect) {
+                btn.style.border = "3px solid #F44336"; 
+                btn.style.backgroundColor = "#ffebee";
+                btn.innerHTML = btn.innerHTML.replace('✔', '❌');
+            }
+        });
+
+        const resultText = document.getElementById('result-text');
+        const expBox = document.getElementById('explanation-text');
+        const checkArea = document.getElementById('check-area');
+        const nextBtn = document.getElementById('next-btn');
+
+        if (allCorrect) {
+            resultText.innerHTML = "💮 正解！お見事！";
+            resultText.className = "result-message correct-bg";
+            lastAnswerCorrect = true;
+            clearedCount++;
+            
+            expBox.style.display = 'none';
+            checkArea.style.display = 'none';
+            nextBtn.style.display = 'none'; 
+            
+            playCorrectSound();
+
+            setTimeout(() => {
+                nextStage();
+            }, 1000);
+
+        } else {
+            resultText.innerHTML = "❌ おしい！間違えちゃった...";
+            resultText.className = "result-message wrong-bg";
+            lastAnswerCorrect = false; 
+
+            let ansStr = correctAnswersText.length > 0 ? correctAnswersText.join(', ') : "「なし（0個）」";
+            let nextActionMsg = "<br><br><span style='color:#ff4757; font-weight:bold;'>⚠️次は同じお題の「類題」でもう一度特訓だ！</span>";
+            
+            expBox.innerHTML = `<strong>今回の正解： ${ansStr}</strong><br><br>${currentMission.exp}${nextActionMsg}`;
+            expBox.style.display = 'block';
+
+            checkArea.style.display = 'block';
+            nextBtn.disabled = true;
+        }
+
+        document.getElementById('check-btn').style.display = 'none';
+        document.getElementById('feedback-area').style.display = 'block';
+    }
+
+    function toggleNextButton() {
+        const isChecked = document.getElementById('exp-read-checkbox').checked;
+        document.getElementById('next-btn').disabled = !isChecked;
+    }
+
+    function nextStage() {
+        if (lastAnswerCorrect) {
+            currentMissionIndex++;
+        }
+
+        if (clearedCount < 7) {
+            setupStage();
+        } else {
+            showResult();
+        }
+    }
+
+    function startFlowerShower() {
+        const colors = ['#ffb6c1', '#ffc0cb', '#ff69b4', '#ff8ca3', '#ffc0cb', '#ffe4e1'];
+        for (let i = 0; i < 150; i++) {
+            setTimeout(() => {
+                const petal = document.createElement('div');
+                petal.className = 'petal';
+                petal.style.left = Math.random() * 100 + 'vw';
+                petal.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                const size = Math.random() * 12 + 10; 
+                petal.style.width = size + 'px';
+                petal.style.height = size + 'px';
+                
+                const duration = Math.random() * 3 + 2; 
+                petal.style.animationDuration = duration + 's';
+                
+                document.body.appendChild(petal);
+                
+                setTimeout(() => { petal.remove(); }, duration * 1000);
+            }, i * 25); 
+        }
+    }
+
+    function showResult() {
+        changeScreen('result-screen');
+        document.getElementById('final-score').innerText = `${totalAttempts} 回`;
+        
+        const comment = document.getElementById('comment-text');
+        const perfectFlower = document.getElementById('perfect-flower');
+
+        if (totalAttempts === 7) {
+            perfectFlower.style.display = 'block'; 
+            comment.innerHTML = "✨🌸 <strong>完全パーフェクト！7発クリア！</strong> 🌸✨<br>1回も間違えずにすべてを分類できたね！特に『自然数』の罠をすべて見破ったきみは文句なしの数学マスターだ！おめでとう！";
+            comment.style.color = "#d1527a";
+            startFlowerShower(); 
+        } else {
+            perfectFlower.style.display = 'none'; 
+            if (totalAttempts <= 11) {
+                comment.innerText = "ナイスクリア！自然数の問題がたくさん出たけど、バッチリ対応できたね！間違えてもすぐ類題でリベンジできたのが素晴らしいぞ！👍";
+                comment.style.color = "#ff8ca3";
+            } else {
+                comment.innerText = "最後まであきらめずに7つの壁を突破できたね！何度も類題で復習できたから、自然数と整数の違いがバッチリ身についたよ！よく頑張った！🎒";
+                comment.style.color = "#7a5f64";
+            }
+        }
+    }
+
+    function resetGame() {
+        changeScreen('start-screen');
+    }
+</script>
+
+</body>
+</html>
